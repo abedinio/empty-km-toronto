@@ -1,0 +1,795 @@
+<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Empty Kilometres: sizing a robotaxi fleet for Toronto</title><link rel='preconnect' href='https://fonts.googleapis.com'><link rel='preconnect' href='https://fonts.gstatic.com' crossorigin><link href='https://fonts.googleapis.com/css2?family=Overpass:wght@400;700;800&display=swap' rel='stylesheet'><style>
+/* VOICE: a transport desk's long read, calm and exact; the finding first.
+   IDEA: a day of driving drawn as roads, each as long as the kilometres it takes.
+   PICTURE: asphalt hero with four roads, passenger km and empty km painted on.
+   COLOUR and TYPE: asphalt, lane yellow, passenger blue, empty orange; Overpass (highway-sign lettering).
+   LAYOUT: hero, figure strip, sticky section row, readable column with wide figure cards. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#eceef1);
+--mute:light-dark(#5b6069,#a3a9b3);--line:light-dark(#e3e5e9,#2a2e35);--soft:light-dark(#f4f5f7,#1b1e23);
+--asph:#16181c;--road:#30343b;--lane:#ffd23f;--pax:#4d9bf0;--emp:#f47230;--accent:light-dark(#b38600,#ffd23f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Overpass",system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.road{animation:none!important}}
+a{color:inherit;text-decoration-color:var(--emp);text-underline-offset:3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+.read{max-width:72ch}
+.hero{background:var(--asph);color:#f2f3f5;padding:clamp(28px,5vw,64px) 0 clamp(24px,4vw,48px)}
+.kick{color:#b9bec7;font-size:15px;margin:0 0 14px}
+h1{font-weight:800;font-size:clamp(32px,5vw,54px);line-height:1.05;margin:0 0 16px;max-width:20ch;text-wrap:balance}
+h1 em{font-style:normal;color:var(--lane)}
+.lede{font-size:clamp(17px,1.6vw,20px);color:#d3d7dd;max-width:62ch;margin:0 0 clamp(24px,4vw,40px)}
+.roads{display:grid;gap:18px}
+.lane-lab{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px;color:#c9ced6;margin-bottom:6px}
+.lane-lab b{color:#fff;font-weight:700;white-space:nowrap}
+.lane.today .lane-lab span{color:#fff}.lane.warn .lane-lab b{color:var(--lane)}
+.road{position:relative;height:30px;background:var(--road);border-radius:3px;display:flex;overflow:hidden;
+box-shadow:inset 0 2px 0 rgba(255,255,255,.06),0 2px 0 #0b0c0e;animation:grow 1.1s cubic-bezier(.2,.7,.2,1) both}
+.road::after{content:"";position:absolute;left:0;right:0;top:14px;height:2px;
+background:repeating-linear-gradient(90deg,rgba(255,255,255,.75) 0 18px,transparent 18px 34px)}
+.road .pax{background:var(--pax)}.road .emp{flex:1;background:var(--emp)}
+@keyframes grow{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.legend{display:flex;gap:20px;flex-wrap:wrap;font-size:14px;color:#b9bec7;margin-top:16px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:6px}
+.stats{background:#1f2227;color:#eef0f3;border-top:4px solid var(--lane)}
+.stats .wrap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.stat{padding:22px 18px 24px;border-left:1px solid #343841}.stat:first-child{border-left:0;padding-left:0}
+.num{font-weight:800;font-size:clamp(26px,2.8vw,38px);line-height:1.05;color:var(--lane);white-space:nowrap}
+.what{font-weight:700;margin-top:6px;font-size:16px}.ctx{color:#aab0ba;font-size:14px;margin-top:4px}
+nav.sec{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);
+backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.sec .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.sec a{flex:none;padding:14px 12px;font-size:15px;text-decoration:none;color:var(--mute);border-bottom:3px solid transparent}
+nav.sec a:hover,nav.sec a:focus-visible{color:var(--ink);border-bottom-color:var(--emp);outline:none}
+section{padding:clamp(36px,5vw,64px) 0;border-bottom:1px solid var(--line)}
+h2{font-weight:800;font-size:clamp(26px,3vw,36px);line-height:1.12;margin:0 0 16px;max-width:28ch;text-wrap:balance}
+h3{font-size:19px;line-height:1.3;margin:0 0 12px}h4{margin:0 0 6px;font-size:17px}
+.label{color:var(--mute);font-size:15px;margin:0 0 6px}
+p{margin:0 0 14px}
+.find{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.find li{padding:16px 20px;background:var(--soft);border-radius:8px;border-left:5px solid var(--pax)}
+.find li.up{border-left-color:var(--emp)}.find li.ch{border-left-color:var(--lane)}
+.card{margin:28px 0;padding:20px;background:#fff;color:#16181c;border:1px solid var(--line);border-radius:10px}
+.card img{display:block;width:100%;height:auto}
+.card figcaption{color:#5b6069;font-size:14px;margin-top:10px}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:24px 0}
+.duo>div{padding:20px;border-radius:10px;background:var(--soft)}
+.duo .down{border-top:5px solid var(--pax)}.duo .upp{border-top:5px solid var(--emp)}
+.duo ul{margin:0;padding-left:20px}.duo li{margin:6px 0}
+.recs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.rec{padding:18px 20px;border:1px solid var(--line);border-radius:10px;border-top:5px solid var(--lane)}
+.rec p{margin:0;color:var(--mute);font-size:16px}
+.scroll{overflow-x:auto;margin:20px 0;border:1px solid var(--line);border-radius:10px}
+table.t{border-collapse:collapse;font-size:14px;width:100%}
+table.t th{background:var(--soft);font-weight:700;text-align:right;padding:10px 12px;border-bottom:1px solid var(--line)}
+table.t td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left;white-space:normal}
+table.t tr:last-child td{border-bottom:0}
+.tcap{color:var(--mute);font-size:14px;margin:-10px 0 20px}
+details{background:var(--soft);padding:14px 20px;border-radius:10px;margin:20px 0}
+summary{cursor:pointer;font-weight:700}
+code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em;overflow-wrap:anywhere}
+.lim li{margin:8px 0}
+footer{padding:36px 0 56px;color:var(--mute);font-size:15px}
+@media(max-width:900px){.stats .wrap{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stat:nth-child(3){border-left:0;padding-left:0}.stat{border-top:1px solid #343841}}
+@media(max-width:600px){.duo,.recs{grid-template-columns:minmax(0,1fr)}.stats .wrap{grid-template-columns:minmax(0,1fr)}
+.stat{border-left:0;padding-left:0}.card{padding:10px}.road{height:24px}.road::after{top:11px}}
+</style></head><body>
+<header class="hero"><div class="wrap">
+<p class="kick">Toronto Open Data Awards 2026 &ensp;·&ensp; Open Data Analysis &ensp;·&ensp; built on City of Toronto open data</p>
+<h1>Robotaxis could cut Toronto's empty kilometres by a third, <em>or triple them</em></h1>
+<p class="lede">How much ride-hail driving carries no passenger today? How many centrally dispatched robotaxis would
+serve the same trips, and where would they charge? Below, one weekday of Toronto-internal ride-hail trips is drawn
+as roads: each road is as long as the kilometres driven that day.</p>
+<div class="roads" role="img" aria-label="Daily vehicle-km for the same trips: today 1.92 million with
+20% empty; robotaxis parked in place 1.79 million with 14% empty;
+rebalancing with depot charging 1.84 million with 17% empty; at Waymo California's
+empty share 2.73 million."><div class="lane today"><div class="lane-lab"><span>Today, human ride-hail drivers</span><b>1.92M km &ensp;·&ensp; 20% empty</b></div><div class="road" style="width:70.4%"><i class="pax" style="width:79.6%"></i><i class="emp"></i></div></div><div class="lane "><div class="lane-lab"><span>Robotaxis parked in place between trips</span><b>1.79M km &ensp;·&ensp; 14% empty</b></div><div class="road" style="width:65.7%"><i class="pax" style="width:85.7%"></i><i class="emp"></i></div></div><div class="lane "><div class="lane-lab"><span>Robotaxis rebalancing and charging at depots</span><b>1.84M km &ensp;·&ensp; 17% empty</b></div><div class="road" style="width:67.2%"><i class="pax" style="width:83.5%"></i><i class="emp"></i></div></div><div class="lane warn"><div class="lane-lab"><span>Robotaxis run like Waymo in California today</span><b>2.73M km &ensp;·&ensp; 44% empty</b></div><div class="road" style="width:100.0%"><i class="pax" style="width:56.0%"></i><i class="emp"></i></div></div></div>
+<div class="legend"><span><i style="background:var(--pax)"></i>With a passenger</span>
+<span><i style="background:var(--emp)"></i>Empty: cruising, driving to a pickup, repositioning, charging</span></div>
+</div></header>
+<div class="stats"><div class="wrap"><div class="stat"><div class="num">23%</div><div class="what">of ride-hail km are empty today</div><div class="ctx">down from 35% in 2025 (routed km, representative weekday)</div></div><div class="stat"><div class="num">6,500–9,800</div><div class="what">robotaxis match today's service</div><div class="ctx">vs 6,860 at today's peak and 23,197 over the day</div></div><div class="stat"><div class="num">−9% to −35%</div><div class="what">empty km with central dispatch</div><div class="ctx">but about 3× today's if run like Waymo in California</div></div><div class="stat"><div class="num">265</div><div class="what">fast-charging ports needed</div><div class="ctx">26 MW at peak; the City operates 23</div></div></div></div>
+<nav class="sec" aria-label="Sections"><div class="wrap"><a href="#findings">Findings</a><a href="#today">Today</a><a href="#model">The model</a><a href="#results">Results</a><a href="#charging">Charging</a><a href="#validation">Validation</a><a href="#limits">Limitations</a><a href="#ask">What to ask operators</a><a href="#repro">Reproduce</a></div></nav>
+
+<main class="wrap">
+<section id="findings"><p class="label">Key findings</p>
+<h2>Central dispatch saves cars over the day, not at the peak, and charging is the bottleneck</h2>
+<p class="read">Waymo plans to carry riders in Toronto from 2028. Before the City sets the rules, it needs to know how
+much of today's ride-hail driving is empty, how big a robotaxi fleet would be, and whether empty driving would go
+down or up.</p>
+<ul class="find read">
+<li><b>Empty driving fell sharply in 2026.</b> 34.6% of City-routed ride-hail km were empty in 2025
+(1.08M km/day, matching Young, Allen &amp; Wang). That fell to 25.5%
+in January–September 2026 and 23.5% on our representative weekday, as trips grew and drivers
+cruised less.</li>
+<li><b>6,500–9,800 robotaxis</b> would serve one weekday's 212,622
+Toronto-internal trips at today's 6.55-minute mean wait. That is comparable to, or somewhat
+above, today's peak of 6,860 vehicles logged in for these trips, but a fraction of the
+23,197 human-driven vehicles that serve them over the day.</li>
+<li><b>On the weekday, empty km fall 9%–35% in every scenario</b>, and total driving falls
+3%–7%. On the representative Saturday, empty km fall by up to 25%, but <b>rise</b> by 2% under depot return with depot charging: idle cars driving back to depots and to chargers outweigh the savings from dispatch.</li>
+<li class="up"><b>Operations decide the outcome.</b> Run like Waymo in California (43%–45% empty), the
+same trips would mean about 3.1× today's empty km. If cheaper robotaxi rides drew 50% more trips, the fleet would grow to 10,200 and daily VKT to 43% above today's for the same area. Total driving overtakes today's already at ×1.1 demand.</li>
+<li class="ch"><b>Charging is the binding constraint.</b> About 349 MWh/day and
+265 fast-charging ports (26 MW) at peak. The City operates
+23 Level 3 ports. With only the City's 23 Level 3 ports, the P2 fleet of 7,100 serves 55% of requests with a mean wait of 13.6 min; up to 6,607 vehicles sit in charger queues, waiting 7.8 h on average.</li>
+<li><b>Validated against Chicago.</b> Coarse data make the fleet look 8% smaller, and leave the empty share almost unchanged. Applied as an uncertainty band (not a correction), the weekday P2 + depot-charging fleet becomes 7,100–7,700 vehicles, with an empty share of 16.0%–16.5%.</li>
+</ul>
+<details class="read"><summary>What we already knew, and what is new</summary>
+<p><b>Young, Allen &amp; Wang (2026)</b> used this City data to show that daily ride-hail driving passed 3 million km in
+2025, a third of it deadheading. <b>Abdelhalim (2026)</b> found from Waymo's California filings that 43–45% of robotaxi
+miles have been empty since mid-2025. <b>Vazifeh et al. (2018)</b> showed that central dispatch could cut New York's
+taxi fleet by about 30%. <b>New here:</b> fleet sizing for Toronto's demand, idle-policy and charging scenarios, a
+charging-infrastructure estimate, and a reconciliation of routed vs reported empty km.</p></details>
+</section>
+
+<section id="today"><p class="label">Today's empty kilometres</p>
+<h2>A third of ride-hail km were empty in 2025; by September 2026 it was under a quarter</h2>
+<div class="read"><p>We report three measures side by side. <b>M1</b> uses City-routed km (the City's definition).
+<b>M2</b> puts routed empty km over reported on-trip km. <b>M3</b> is the share of logged-in time. M1 for 2025 reproduces
+the published one-third exactly, so the lower 2026 figure is a real change, not a definitional gap. Cruising km more
+than halved between September 2025 and September 2026 while en-route km rose: trips grew 13%, active vehicles fell 7%,
+and drivers spend less time idle.</p></div>
+<figure class="card"><h3>Empty share has fallen since late 2025 while trips kept growing</h3><img src="figures/fig2_monthly_trend.png" alt="Monthly empty-share lines 2020-2026 with a second panel of active vehicles and trips per day." decoding="async"><figcaption>Figure 2. Monthly empty share (three measures), active vehicles and trips, 2020–2026. <a href="figures/fig2_monthly_trend.csv">Data (CSV)</a></figcaption></figure>
+<figure class="card"><h3>Cars run emptiest overnight; at the evening peak about 1 km in 5 is empty</h3><img src="figures/fig1_empty_share_by_hour.png" alt="Two line charts (weekdays, weekends) of three empty-share measures by hour of day, September 2026. Distance-based measures run 16-32%; time-based 30-54%, highest overnight." decoding="async"><figcaption>Figure 1. Empty share by hour of day, weekdays and weekends, September 2026. <a href="figures/fig1_empty_share_by_hour.csv">Data (CSV)</a></figcaption></figure>
+<div class="read"><p>On a typical September 2026 day, 34,112 vehicles are active and at most
+10,348 are logged in at once, usually at 17:00–18:00. Half of all vehicles drive less
+than 8 hours a week, while the busiest 10% supply 36% of all hours.</p></div>
+<figure class="card"><h3>Supply follows demand closely; the idle margin is widest late in the evening</h3><img src="figures/fig3_supply_vs_demand.png" alt="Line chart of vehicles logged in and vehicles engaged by hour, with bars of trips started per hour." decoding="async"><figcaption>Figure 3. Vehicles logged in and engaged vs trips started, 2026-09-03. <a href="figures/fig3_supply_vs_demand.csv">Data (CSV)</a></figcaption></figure>
+</section>
+
+<section id="model"><p class="label">Simulating a robotaxi fleet</p>
+<h2>Every trip the City counted, replayed through one dispatcher</h2>
+<div class="read"><p>We turn the City's ward-to-ward hourly trip counts into individual requests placed at real address
+points, then run them through a simulator of a centrally dispatched fleet. Every 30 seconds, waiting requests are
+matched to the nearest free car. A request not matched within 15 minutes is lost. Idle cars either <b>park in place</b>,
+<b>rebalance</b> toward wards about to need them, or <b>return to one of 10 depots</b>. Each policy is run with no
+charging, with depot charging on City Green P sites, and with the City's public fast chargers only. For each scenario
+we search for the smallest fleet that matches today's mean wait and serves at least 98% of requests, over 5 random
+seeds.</p></div>
+<details class="read"><summary>Technical details</summary><ul>
+<li><b>Demand.</b> Toronto-internal trips (78.8% of all trips). Privacy-suppressed cells (10.7% of trips) are
+reallocated to wards within their community council. Generated counts equal the City's for every ward pair and hour;
+on-trip km are within 0.1%. On-trip time ~ Gamma(cell mean, CV 0.4).</li>
+<li><b>Travel.</b> Road km = circuity × straight-line km (1.38 within a ward, 1.29 between wards, fitted on the trip
+data). Hourly speeds 19.6–42.1 km/h from the trip data; empty legs at 0.63× that, the ratio of today's en-route to
+on-trip speed. A calibrated approximation, not a routing engine.</li>
+<li><b>Vehicles.</b> 4 seats, no pooling, 350 km usable range, 0.19 kWh/km, 100 kW charging from 20% to 80%.</li>
+<li><b>Empty share</b> follows the CPUC periods: Period 1 = repositioning, depot and charger trips; Period 2 = driving
+to a confirmed pickup. Code in <code>src/ekm/sim/</code>, with hand-computed test cases.</li></ul></details>
+</section>
+
+<section id="results"><p class="label">Results</p>
+<h2>About 6,500 to 9,800 robotaxis match today's wait; empty driving falls</h2>
+<figure class="card"><h3>Today's wait sits on the steep part of the curve</h3><img src="figures/fig4_fleet_vs_wait.png" alt="Two line charts: mean wait and empty share versus fleet size for three idle policies, with today&#x27;s peak supply as a vertical line and today&#x27;s mean wait as a horizontal line." decoding="async"><figcaption>Figure 4. Mean wait and empty share vs fleet size, representative weekday, no charging. <a href="figures/fig4_fleet_vs_wait.csv">Data (CSV)</a></figcaption></figure>
+<div class="read"><p>Below about 6,000 vehicles, waits climb fast and requests are lost. Beyond the target, each extra
+1,000 vehicles cuts the mean wait by only about half a minute, though shorter pickups also cut the empty share.
+Rebalancing needs 400–700 fewer vehicles than parking in place, for about 1% more km. Sending idle cars to 10 depots
+leaves the outer suburbs under-served and needs the largest fleet.</p></div>
+<div class="scroll"><table class="dataframe t">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Day</th>
+      <th>Idle policy</th>
+      <th>Charging</th>
+      <th>Fleet needed</th>
+      <th>Served</th>
+      <th>Mean wait (min)</th>
+      <th>P90 wait (min)</th>
+      <th>Empty share</th>
+      <th>of which Period 1 (reposition)</th>
+      <th>Vehicle-km/day</th>
+      <th>km/vehicle</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Weekday</td>
+      <td>Park in place</td>
+      <td>Not modelled</td>
+      <td>6,900</td>
+      <td>99.6%</td>
+      <td>6.54</td>
+      <td>17.3</td>
+      <td>14.3%</td>
+      <td>0.0%</td>
+      <td>1,794,554</td>
+      <td>260</td>
+    </tr>
+    <tr>
+      <td>Weekday</td>
+      <td>Rebalance</td>
+      <td>Not modelled</td>
+      <td>6,500</td>
+      <td>99.5%</td>
+      <td>6.49</td>
+      <td>17.4</td>
+      <td>14.7%</td>
+      <td>1.1%</td>
+      <td>1,801,654</td>
+      <td>277</td>
+    </tr>
+    <tr>
+      <td>Weekday</td>
+      <td>Return to depot</td>
+      <td>Not modelled</td>
+      <td>8,300</td>
+      <td>98.9%</td>
+      <td>6.51</td>
+      <td>16.7</td>
+      <td>17.7%</td>
+      <td>3.2%</td>
+      <td>1,850,628</td>
+      <td>223</td>
+    </tr>
+    <tr>
+      <td>Weekday</td>
+      <td>Park in place</td>
+      <td>10 depots</td>
+      <td>7,800</td>
+      <td>99.4%</td>
+      <td>6.55</td>
+      <td>17.7</td>
+      <td>16.1%</td>
+      <td>2.3%</td>
+      <td>1,829,394</td>
+      <td>235</td>
+    </tr>
+    <tr>
+      <td>Weekday</td>
+      <td>Rebalance</td>
+      <td>10 depots</td>
+      <td>7,100</td>
+      <td>99.3%</td>
+      <td>6.44</td>
+      <td>17.9</td>
+      <td>16.5%</td>
+      <td>3.3%</td>
+      <td>1,835,980</td>
+      <td>259</td>
+    </tr>
+    <tr>
+      <td>Weekday</td>
+      <td>Return to depot</td>
+      <td>10 depots</td>
+      <td>9,800</td>
+      <td>98.6%</td>
+      <td>6.52</td>
+      <td>16.8</td>
+      <td>19.1%</td>
+      <td>4.7%</td>
+      <td>1,873,736</td>
+      <td>191</td>
+    </tr>
+    <tr>
+      <td>Saturday</td>
+      <td>Park in place</td>
+      <td>Not modelled</td>
+      <td>7,200</td>
+      <td>99.9%</td>
+      <td>6.63</td>
+      <td>16.0</td>
+      <td>14.6%</td>
+      <td>0.0%</td>
+      <td>2,337,710</td>
+      <td>325</td>
+    </tr>
+    <tr>
+      <td>Saturday</td>
+      <td>Rebalance</td>
+      <td>Not modelled</td>
+      <td>7,000</td>
+      <td>99.8%</td>
+      <td>6.67</td>
+      <td>16.4</td>
+      <td>14.8%</td>
+      <td>1.0%</td>
+      <td>2,345,567</td>
+      <td>335</td>
+    </tr>
+    <tr>
+      <td>Saturday</td>
+      <td>Return to depot</td>
+      <td>Not modelled</td>
+      <td>7,400</td>
+      <td>99.8%</td>
+      <td>6.65</td>
+      <td>15.7</td>
+      <td>17.5%</td>
+      <td>2.5%</td>
+      <td>2,421,001</td>
+      <td>327</td>
+    </tr>
+    <tr>
+      <td>Saturday</td>
+      <td>Park in place</td>
+      <td>10 depots</td>
+      <td>7,800</td>
+      <td>99.6%</td>
+      <td>6.69</td>
+      <td>16.7</td>
+      <td>16.3%</td>
+      <td>2.2%</td>
+      <td>2,377,386</td>
+      <td>305</td>
+    </tr>
+    <tr>
+      <td>Saturday</td>
+      <td>Rebalance</td>
+      <td>10 depots</td>
+      <td>7,500</td>
+      <td>99.6%</td>
+      <td>6.66</td>
+      <td>16.8</td>
+      <td>16.7%</td>
+      <td>3.1%</td>
+      <td>2,390,790</td>
+      <td>319</td>
+    </tr>
+    <tr>
+      <td>Saturday</td>
+      <td>Return to depot</td>
+      <td>10 depots</td>
+      <td>9,800</td>
+      <td>99.7%</td>
+      <td>6.70</td>
+      <td>16.1</td>
+      <td>18.9%</td>
+      <td>4.2%</td>
+      <td>2,459,520</td>
+      <td>251</td>
+    </tr>
+  </tbody>
+</table></div><p class="tcap">Smallest fleet meeting mean wait ≤ today&#x27;s and ≥ 98% served; means over 5 seeds. Empty share uses CPUC-style periods.</p>
+<figure class="card"><h3>Same trips, different systems: where the kilometres go</h3><img src="figures/fig5_vkt_stacked.png" alt="Stacked bars of daily vehicle-km by activity for today&#x27;s ride-hail (scaled to Toronto-internal trips) and six robotaxi scenarios, with a shaded band showing total km at Waymo California&#x27;s 43-45% empty share." decoding="async"><figcaption>Figure 5. Daily vehicle-km by activity: today (scaled to the same trips) vs six robotaxi scenarios. <a href="figures/fig5_vkt_stacked.csv">Data (CSV)</a></figcaption></figure>
+<div class="scroll"><table class="dataframe t">
+  <thead>
+    <tr style="text-align: right;">
+      <th>System</th>
+      <th>Vehicles (peak-equivalent)</th>
+      <th>Vehicle-km/day</th>
+      <th>Empty km/day</th>
+      <th>Empty share</th>
+      <th>Empty km vs today</th>
+      <th>VKT vs today</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Today (human ride-hail, scaled to Toronto-internal trips)</td>
+      <td>6,860</td>
+      <td>1,923,145</td>
+      <td>392,477</td>
+      <td>20%</td>
+      <td>+0%</td>
+      <td>+0%</td>
+    </tr>
+    <tr>
+      <td>park-in-place (no charging)</td>
+      <td>6,900</td>
+      <td>1,794,554</td>
+      <td>255,998</td>
+      <td>14%</td>
+      <td>-35%</td>
+      <td>-7%</td>
+    </tr>
+    <tr>
+      <td>rebalancing (no charging)</td>
+      <td>6,500</td>
+      <td>1,801,654</td>
+      <td>264,395</td>
+      <td>15%</td>
+      <td>-33%</td>
+      <td>-6%</td>
+    </tr>
+    <tr>
+      <td>depot return (no charging)</td>
+      <td>8,300</td>
+      <td>1,850,628</td>
+      <td>326,662</td>
+      <td>18%</td>
+      <td>-17%</td>
+      <td>-4%</td>
+    </tr>
+    <tr>
+      <td>park-in-place with depot charging</td>
+      <td>7,800</td>
+      <td>1,829,394</td>
+      <td>293,992</td>
+      <td>16%</td>
+      <td>-25%</td>
+      <td>-5%</td>
+    </tr>
+    <tr>
+      <td>rebalancing with depot charging</td>
+      <td>7,100</td>
+      <td>1,835,980</td>
+      <td>303,368</td>
+      <td>17%</td>
+      <td>-23%</td>
+      <td>-5%</td>
+    </tr>
+    <tr>
+      <td>depot return with depot charging</td>
+      <td>9,800</td>
+      <td>1,873,736</td>
+      <td>357,519</td>
+      <td>19%</td>
+      <td>-9%</td>
+      <td>-3%</td>
+    </tr>
+  </tbody>
+</table></div><p class="tcap">Representative weekday. Today is scaled to Toronto-internal trips (68.5% of on-trip time); its empty km are routed empty km per reported on-trip km on the same day.</p>
+<div class="duo"><div class="down"><h3>Empty driving goes down when…</h3><ul>
+<li>one dispatcher sends the nearest car and nobody cruises for fares: −9% to −35% on the weekday;</li>
+<li>idle cars park near where they finished;</li><li>charging is close to demand.</li></ul></div>
+<div class="upp"><h3>…and up when</h3><ul>
+<li>idle cars drive back to depots and chargers (+2% on the Saturday with depot return and depot charging);</li>
+<li>cheaper rides draw new trips: at ×1.1 demand total driving already exceeds today's;</li>
+<li>operations look like Waymo's in California: about 3.1× today's empty km.</li></ul></div></div>
+<div class="scroll"><table class="dataframe t">
+  <thead>
+    <tr style="text-align: right;">
+      <th>System</th>
+      <th>Vehicles (peak-equivalent)</th>
+      <th>Vehicle-km/day</th>
+      <th>Empty share</th>
+      <th>Empty km vs today</th>
+      <th>VKT vs today</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Today (human ride-hail, scaled to Toronto-internal trips)</td>
+      <td>7,739</td>
+      <td>2,449,321</td>
+      <td>19%</td>
+      <td>+0%</td>
+      <td>+0%</td>
+    </tr>
+    <tr>
+      <td>park-in-place (no charging)</td>
+      <td>7,200</td>
+      <td>2,337,710</td>
+      <td>15%</td>
+      <td>-25%</td>
+      <td>-5%</td>
+    </tr>
+    <tr>
+      <td>rebalancing (no charging)</td>
+      <td>7,000</td>
+      <td>2,345,567</td>
+      <td>15%</td>
+      <td>-23%</td>
+      <td>-4%</td>
+    </tr>
+    <tr>
+      <td>depot return (no charging)</td>
+      <td>7,400</td>
+      <td>2,421,001</td>
+      <td>17%</td>
+      <td>-7%</td>
+      <td>-1%</td>
+    </tr>
+    <tr>
+      <td>park-in-place with depot charging</td>
+      <td>7,800</td>
+      <td>2,377,386</td>
+      <td>16%</td>
+      <td>-15%</td>
+      <td>-3%</td>
+    </tr>
+    <tr>
+      <td>rebalancing with depot charging</td>
+      <td>7,500</td>
+      <td>2,390,790</td>
+      <td>17%</td>
+      <td>-12%</td>
+      <td>-2%</td>
+    </tr>
+    <tr>
+      <td>depot return with depot charging</td>
+      <td>9,800</td>
+      <td>2,459,520</td>
+      <td>19%</td>
+      <td>+2%</td>
+      <td>+0%</td>
+    </tr>
+  </tbody>
+</table></div><p class="tcap">Same comparison for the representative Saturday (2026-09-12).</p>
+<div class="scroll"><table class="dataframe t">
+  <thead>
+    <tr style="text-align: right;">
+      <th>Demand × today</th>
+      <th>Fleet needed</th>
+      <th>Vehicle-km/day</th>
+      <th>Empty share</th>
+      <th>Mean wait (min)</th>
+      <th>VKT vs today</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>1.00</td>
+      <td>7,100</td>
+      <td>1,835,883</td>
+      <td>17%</td>
+      <td>6.4</td>
+      <td>-5%</td>
+    </tr>
+    <tr>
+      <td>1.10</td>
+      <td>7,800</td>
+      <td>2,020,304</td>
+      <td>16%</td>
+      <td>6.5</td>
+      <td>+5%</td>
+    </tr>
+    <tr>
+      <td>1.25</td>
+      <td>8,700</td>
+      <td>2,298,822</td>
+      <td>17%</td>
+      <td>6.5</td>
+      <td>+20%</td>
+    </tr>
+    <tr>
+      <td>1.50</td>
+      <td>10,200</td>
+      <td>2,753,787</td>
+      <td>16%</td>
+      <td>6.5</td>
+      <td>+43%</td>
+    </tr>
+  </tbody>
+</table></div><p class="tcap">Induced demand: P2 rebalancing + depot charging, 3 seeds each.</p>
+<p class="read"><b>Theoretical floor.</b> With perfect knowledge of the whole day's 212,622 weekday trips, and every rider willing to wait up to 6.55 min, the trips could be chained onto <b>5,341</b> vehicles (17% of km empty; Vazifeh-style minimum fleet). Real-time rebalancing dispatch needs 6,500, 22% more. If no waiting at all is allowed, the floor rises to 6,932. No real dispatcher can reach these bounds.</p>
+</section>
+
+<section id="charging"><p class="label">Charging</p>
+<h2>The City's 23 fast-charging ports cannot keep a robotaxi fleet on the road</h2>
+<figure class="card"><h3>Queues at public fast chargers grow all day; depots need hundreds of ports</h3><img src="figures/fig6_charging.png" alt="Left: vehicles charging and queued over the day under depot charging versus City Level 3 ports only. Right: peak charging power by idle policy under depot charging." decoding="async"><figcaption>Figure 6. Vehicles charging and queued under depot charging vs City public Level 3 ports only; peak power by policy. <a href="figures/fig6_charging.csv">Data (CSV)</a></figcaption></figure>
+<div class="read"><p>With depot charging, the rebalancing fleet charges about 349 MWh a day,
+with up to 265 vehicles plugged in at once (26 MW at 100 kW per port).
+Driving to chargers adds about 2.2% of fleet km. With only the City's 23 Level 3 ports, the P2 fleet of 7,100 serves 55% of requests with a mean wait of 13.6 min; up to 6,607 vehicles sit in charger queues, waiting 7.8 h on average. Operators will need
+their own depots, and grid connections to match.</p></div>
+<figure class="card"><h3>Empty driving would concentrate downtown, where City fast chargers are few</h3><img src="figures/fig7_map_empty_km.png" alt="Choropleth of simulated robotaxi empty km per square km by ward, darkest downtown, with City-operated chargers overlaid (82 sites, 10 with Level 3)." decoding="async"><figcaption>Figure 7. Simulated robotaxi empty km per km² by ward (rebalancing + depot charging), with City chargers. <a href="figures/fig7_map_empty_km.csv">Data (CSV)</a></figcaption></figure>
+<h3 class="read" style="margin-top:36px">Traffic context</h3>
+<div class="read"><p>How much of Toronto's traffic is ride-hail? Combining 2,859 midblock traffic counts (2022 on) with the Centreline's 5,815 km of roads gives a rough estimate of 40 million vehicle-km on a weekday. On that basis, ride-hail is about <b>7%</b> of the city's traffic, rising to roughly 36% in Toronto Centre. A robotaxi fleet serving the Toronto-internal trips would be about 4.6%, against 4.8% for today's drivers serving the same trips.</p><p class='tcap'>Order of magnitude only. Counts sample a fraction of roads over several years; expressways have only 13 counts, so their traffic, and the citywide total, are likely understated. Ride-hail km are placed in wards using the simulation. No causal claim about congestion is made.</p></div>
+<figure class="card"><h3>Ride-hail is a few percent of traffic citywide, far more downtown</h3><img src="figures/fig10_traffic_share.png" alt="Two ward maps of ride-hail vehicle-km as a share of estimated weekday road traffic: today&#x27;s ride-hail and a robotaxi fleet serving Toronto-internal trips. Shares are highest downtown." decoding="async"><figcaption>Figure 10. Ride-hail vehicle-km as a share of estimated weekday road traffic by ward. <a href="figures/fig10_traffic_share.csv">Data (CSV)</a></figcaption></figure>
+</section>
+
+<section id="validation"><p class="label">Validation and sensitivity</p>
+<h2>Coarse data understate the fleet by about 8%; empty-leg speed matters most</h2>
+<p class="read">On a Chicago weekday (172,314 trips), regenerating trips from community-area × hour counts instead of tract centroids and 15-minute times changed the fleet needed by a factor of 0.92 and the empty share by a factor of 1.03 (coarse ÷ fine). Coarse data make the fleet look 8% smaller, and leave the empty share almost unchanged. Applied as an uncertainty band (not a correction), the weekday P2 + depot-charging fleet becomes 7,100–7,700 vehicles, with an empty share of 16.0%–16.5%.</p>
+<figure class="card"><h3>Chicago: trip-level vs ward-like demand</h3><img src="figures/fig8_chicago_bias.png" alt="Bars comparing fleet size and empty share from fine and coarse Chicago data." decoding="async"><figcaption>Figure 8. Fleet needed and empty share from fine (tract, 15-minute) vs coarse (community area × hour) demand. <a href="figures/fig8_chicago_bias.csv">Data (CSV)</a></figcaption></figure>
+<figure class="card"><h3>Pickup-time limit and empty-leg speed dominate; battery and depot choices barely matter</h3><img src="figures/fig9_tornado.png" alt="Tornado chart of fleet size and empty share under one-at-a-time changes to each assumption, P2 rebalancing with depot charging." decoding="async"><figcaption>Figure 9. One-at-a-time sensitivity of fleet size and empty share (rebalancing + depot charging). <a href="figures/fig9_tornado.csv">Data (CSV)</a></figcaption></figure>
+<div class="read"><p><b>Empty-leg speed:</b> today's en-route legs run at 63% of on-trip speed. At 50% the fleet needs
+about 11,000 vehicles; at 100%, about 5,600. <b>Pickup limit:</b> capping pickups at 10 minutes loses requests with no
+car nearby, so serving 98% then takes about 13,700 vehicles. <b>Batch-optimal (Hungarian) dispatch</b> halves the
+mean wait to about 3.4 minutes but abandons more long-waiting requests; a real operator would prioritise them.
+Trip-time spread, placement within wards, battery size, charging power and the number of depots each move the fleet
+by no more than ±300 vehicles.</p></div>
+<details><summary>Sensitivity table</summary><div class="scroll"><table class="dataframe t">
+  <thead>
+    <tr style="text-align: right;">
+      <th>param</th>
+      <th>which</th>
+      <th>setting</th>
+      <th>fleet_needed</th>
+      <th>empty_share</th>
+      <th>wait_mean</th>
+      <th>served_share</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>trip_cv</td>
+      <td>low</td>
+      <td>{"trip_cv": 0.2}</td>
+      <td>7,000</td>
+      <td>17%</td>
+      <td>6.55</td>
+      <td>99.3%</td>
+    </tr>
+    <tr>
+      <td>trip_cv</td>
+      <td>high</td>
+      <td>{"trip_cv": 0.6}</td>
+      <td>7,000</td>
+      <td>17%</td>
+      <td>6.54</td>
+      <td>99.3%</td>
+    </tr>
+    <tr>
+      <td>empty_speed_factor</td>
+      <td>low</td>
+      <td>{"esf": 0.5}</td>
+      <td>11,100</td>
+      <td>12%</td>
+      <td>5.50</td>
+      <td>98.0%</td>
+    </tr>
+    <tr>
+      <td>empty_speed_factor</td>
+      <td>high</td>
+      <td>{"esf": 1.0}</td>
+      <td>5,600</td>
+      <td>20%</td>
+      <td>6.20</td>
+      <td>100.0%</td>
+    </tr>
+    <tr>
+      <td>placement</td>
+      <td>low</td>
+      <td>{"placement": "uniform_polygon"}</td>
+      <td>7,000</td>
+      <td>17%</td>
+      <td>6.54</td>
+      <td>99.7%</td>
+    </tr>
+    <tr>
+      <td>batch_seconds</td>
+      <td>low</td>
+      <td>{"over": {"batch_seconds": 15}}</td>
+      <td>6,900</td>
+      <td>17%</td>
+      <td>6.54</td>
+      <td>99.3%</td>
+    </tr>
+    <tr>
+      <td>batch_seconds</td>
+      <td>high</td>
+      <td>{"over": {"batch_seconds": 60}}</td>
+      <td>7,400</td>
+      <td>16%</td>
+      <td>6.48</td>
+      <td>99.3%</td>
+    </tr>
+    <tr>
+      <td>max_pickup_min</td>
+      <td>low</td>
+      <td>{"over": {"max_pickup_min": 10}}</td>
+      <td>13,700</td>
+      <td>10%</td>
+      <td>3.62</td>
+      <td>98.0%</td>
+    </tr>
+    <tr>
+      <td>max_pickup_min</td>
+      <td>high</td>
+      <td>{"over": {"max_pickup_min": 20}}</td>
+      <td>6,900</td>
+      <td>18%</td>
+      <td>6.39</td>
+      <td>99.9%</td>
+    </tr>
+    <tr>
+      <td>dispatch</td>
+      <td>low</td>
+      <td>{"over": {"dispatch": "hungarian"}}</td>
+      <td>9,300</td>
+      <td>12%</td>
+      <td>3.44</td>
+      <td>98.0%</td>
+    </tr>
+    <tr>
+      <td>usable_km</td>
+      <td>low</td>
+      <td>{"over": {"usable_km": 250}}</td>
+      <td>7,300</td>
+      <td>18%</td>
+      <td>6.47</td>
+      <td>99.2%</td>
+    </tr>
+    <tr>
+      <td>usable_km</td>
+      <td>high</td>
+      <td>{"over": {"usable_km": 450}}</td>
+      <td>7,000</td>
+      <td>16%</td>
+      <td>6.50</td>
+      <td>99.4%</td>
+    </tr>
+    <tr>
+      <td>charge_kw</td>
+      <td>low</td>
+      <td>{"over": {"charge_kw": 50}}</td>
+      <td>7,200</td>
+      <td>17%</td>
+      <td>6.54</td>
+      <td>99.3%</td>
+    </tr>
+    <tr>
+      <td>charge_kw</td>
+      <td>high</td>
+      <td>{"over": {"charge_kw": 150}}</td>
+      <td>7,000</td>
+      <td>17%</td>
+      <td>6.48</td>
+      <td>99.3%</td>
+    </tr>
+    <tr>
+      <td>n_depots</td>
+      <td>low</td>
+      <td>{"n_depots": 5}</td>
+      <td>7,200</td>
+      <td>17%</td>
+      <td>6.48</td>
+      <td>99.4%</td>
+    </tr>
+    <tr>
+      <td>n_depots</td>
+      <td>high</td>
+      <td>{"n_depots": 25}</td>
+      <td>7,000</td>
+      <td>17%</td>
+      <td>6.52</td>
+      <td>99.3%</td>
+    </tr>
+    <tr>
+      <td>rebalance_every_min</td>
+      <td>low</td>
+      <td>{"over": {"rebalance_every_min": 2}}</td>
+      <td>7,000</td>
+      <td>17%</td>
+      <td>6.50</td>
+      <td>99.3%</td>
+    </tr>
+    <tr>
+      <td>rebalance_every_min</td>
+      <td>high</td>
+      <td>{"over": {"rebalance_every_min": 10}}</td>
+      <td>7,100</td>
+      <td>17%</td>
+      <td>6.49</td>
+      <td>99.3%</td>
+    </tr>
+  </tbody>
+</table></div><p class="tcap">One-at-a-time sensitivity around P2 + C2 (base fleet 7,100, empty share 17%), 3 seeds each.</p></details>
+</section>
+
+<section id="limits"><p class="label">Limitations</p>
+<h2>A comparison of systems, not a forecast of any operator</h2>
+<ul class="lim read">
+<li>Demand is known only as ward × ward × hour counts. Exact pickup points and times are synthetic, which makes the
+fleet look smaller; the Chicago test puts this at about 8%.</li>
+<li>Travel is straight-line × calibrated circuity at average hourly speeds: no routing, congestion feedback, turn
+restrictions or curb constraints.</li>
+<li>Today's drivers use several apps, choose their own hours and are not centrally dispatched.</li>
+<li>Battery, charging power and depot sites are assumptions (see the sensitivity table). City chargers are only the
+City-operated public sites, not every charger in Toronto.</li>
+<li>Parking in place assumes curb or lot space exists, which may not hold downtown.</li>
+<li>No pooling (Waymo's California data show about 1.4 passengers per trip). Airport and cross-boundary trips (21% of
+trips) are out of scope.</li>
+<li>Only aggregated, de-identified data are used; hashed vehicle IDs only for within-month statistics.</li></ul>
+</section>
+
+<section id="ask"><p class="label">Recommendation</p>
+<h2>What the City should ask robotaxi operators to report</h2>
+<p class="read">Today's ride-hail data let anyone measure empty driving. The same should hold for robotaxis, using the
+periods California already requires.</p>
+<div class="recs"><div class="rec"><h4>Empty km by period</h4><p>Repositioning (CPUC Period 1), driving to a pickup (Period 2) and with a passenger (Period 3), by hour and ward, in the same format as today's PTC vehicle operating data. Both routed and odometer distance, so it compares with today's measures.</p></div><div class="rec"><h4>Where vehicles idle</h4><p>Vehicle-hours parked by ward and type of space: curb, private lot or depot.</p></div><div class="rec"><h4>Charging</h4><p>Sites, ports, kWh by hour, and km driven to and from chargers.</p></div><div class="rec"><h4>Service, not just averages</h4><p>Fleet in service by hour and the full wait-time distribution, so service and empty km can be traded off in the open, as in Figure 4.</p></div></div>
+</section>
+
+<section id="repro"><p class="label">Reproduce it</p>
+<h2>Open code, open data, one command</h2>
+<div class="read"><p>Code is MIT-licensed. <code>make setup data all</code> downloads the City data (~1.3 GB) and reruns
+every step; every figure links its data table. See the <a href="data_notes.md">data notes</a> for unit checks and the
+routed-vs-reported reconciliation.</p>
+<p><b>Data:</b> <a href="https://open.toronto.ca/dataset/private-transportation-companies-summary-and-trip-data/">PTC
+Summary and Trip Data</a>, <a href="https://open.toronto.ca/dataset/private-transportation-companies-vehicle-operating-data/">PTC
+Vehicle Operating Data</a>, <a href="https://open.toronto.ca/dataset/city-wards/">City Wards</a>,
+<a href="https://open.toronto.ca/dataset/address-points-municipal-toronto-one-address-repository/">Address Points</a>,
+<a href="https://open.toronto.ca/dataset/city-operated-electric-vehicle-charging-station-map/">City-operated EV
+charging stations</a> (82 sites, 382 Level 2 and 23 Level 3 ports), all under
+the Open Government Licence – Toronto; <a href="https://data.cityofchicago.org/d/6dvr-xwnh">City of Chicago TNP
+trips</a> for validation.</p></div>
+</section>
+</main>
+<footer><div class="wrap">References: Young, Allen &amp; Wang (2026), <i>Transport Findings</i>; Abdelhalim (2026),
+<i>Transport Findings</i>; Vazifeh et al. (2018), <i>Nature</i> 557; Waymo (2026), "Hello Toronto!"; CPUC AV quarterly
+reporting.</div></footer>
+</body></html>

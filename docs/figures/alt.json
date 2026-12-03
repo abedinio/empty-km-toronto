@@ -1,0 +1,12 @@
+{
+ "fig1_empty_share_by_hour": "Two line charts (weekdays, weekends) of three empty-share measures by hour of day, September 2026. Distance-based measures run 16-32%; time-based 30-54%, highest overnight.",
+ "fig2_monthly_trend": "Monthly empty-share lines 2020-2026 with a second panel of active vehicles and trips per day.",
+ "fig3_supply_vs_demand": "Line chart of vehicles logged in and vehicles engaged by hour, with bars of trips started per hour.",
+ "fig5_vkt_stacked": "Stacked bars of daily vehicle-km by activity for today's ride-hail (scaled to Toronto-internal trips) and six robotaxi scenarios, with a shaded band showing total km at Waymo California's 43-45% empty share.",
+ "fig6_charging": "Left: vehicles charging and queued over the day under depot charging versus City Level 3 ports only. Right: peak charging power by idle policy under depot charging.",
+ "fig4_fleet_vs_wait": "Two line charts: mean wait and empty share versus fleet size for three idle policies, with today's peak supply as a vertical line and today's mean wait as a horizontal line.",
+ "fig7_map_empty_km": "Choropleth of simulated robotaxi empty km per square km by ward, darkest downtown, with City-operated chargers overlaid (82 sites, 10 with Level 3).",
+ "fig9_tornado": "Tornado chart of fleet size and empty share under one-at-a-time changes to each assumption, P2 rebalancing with depot charging.",
+ "fig8_chicago_bias": "Bars comparing fleet size and empty share from fine and coarse Chicago data.",
+ "fig10_traffic_share": "Two ward maps of ride-hail vehicle-km as a share of estimated weekday road traffic: today's ride-hail and a robotaxi fleet serving Toronto-internal trips. Shares are highest downtown."
+}

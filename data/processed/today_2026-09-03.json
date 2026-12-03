@@ -1,0 +1,26 @@
+{
+ "date": "2026-09-03",
+ "trips_all": 263191,
+ "internal_share_trips": 0.78262174618433,
+ "internal_share_ontrip_time": 0.6849150185484036,
+ "active_vehicles": 33869,
+ "peak_vehicles_online": 10015.95233333333,
+ "peak_hour": 17,
+ "peak_vehicles_engaged": 8312.490500000002,
+ "peak_online_internal_equiv": 6860.076178164925,
+ "active_internal_equiv": 23197.386763215884,
+ "M1_routed": 0.23450879665625574,
+ "M2_mixed": 0.20408060589245253,
+ "M3_time": 0.36044537746060024,
+ "available_over_ontrip_reported": 0.13917422536183743,
+ "enroute_over_ontrip_reported": 0.11723441024037086,
+ "wait_mean_today": 6.55,
+ "routed_km_total": 2981701.71,
+ "ontrip_reported_km": 2727034.83,
+ "internal_today_km": {
+  "ontrip": 1530668.712583042,
+  "available": 213029.63235934585,
+  "enroute": 179447.04379306064
+ },
+ "internal_today_km_total": 1923145.3887354485
+}

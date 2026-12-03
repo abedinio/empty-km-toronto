@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ekm"
+version = "0.1.0"
+description = "Empty Kilometres: ride-hail empty driving in Toronto and a robotaxi fleet simulator built on City of Toronto open data"
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Mohammad Amin Abedini"}]
+requires-python = ">=3.11"
+dependencies = ["duckdb", "pandas", "pyarrow", "numpy", "scipy", "geopandas", "shapely", "pyproj",
+                "scikit-learn", "matplotlib", "pyyaml", "requests"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pypdf"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

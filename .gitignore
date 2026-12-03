@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/raw/
+data/interim/
+data/processed/runs.csv
+data/processed/state_*.csv
+data/processed/batch.log
+*.tmp
+.DS_Store

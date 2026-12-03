@@ -1,0 +1,31 @@
+{
+ "est_vkt_city": 40260059.284154005,
+ "ridehail_today_routed": 2981701.71,
+ "robotaxi_vkt": 1835979.572656421,
+ "ridehail_internal_today": 1923145.3887354485,
+ "counts_used": 2859,
+ "counts_by_class": {
+  "Collector": 707,
+  "Expressway": 13,
+  "Local": 1431,
+  "Major arterial": 380,
+  "Minor arterial": 328
+ },
+ "mean_vol_by_class": {
+  "Collector": 3767.0,
+  "Expressway": 20301.0,
+  "Local": 1123.0,
+  "Major arterial": 22524.0,
+  "Minor arterial": 12345.0
+ },
+ "road_km_by_class": {
+  "Collector": 771.0,
+  "Expressway": 584.0,
+  "Local": 3325.0,
+  "Major arterial": 725.0,
+  "Minor arterial": 410.0
+ },
+ "share_today_all": 0.07406103624823947,
+ "share_robotaxi": 0.04560300221363673,
+ "share_internal_today": 0.04776807145667521
+}

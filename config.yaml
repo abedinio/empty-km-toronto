@@ -1,0 +1,50 @@
+# Every modelling assumption lives here. Values marked "assumption" are in the
+# report's sensitivity table.
+month: "2026-09"
+holidays: ["2026-09-07"]   # Labour Day
+rep_weekday: auto          # median-demand Tue-Thu in month, excluding holidays
+rep_saturday: auto
+scope: toronto_internal    # sensitivity: include_pearson
+placement: address_points  # sensitivity: uniform_polygon
+trip_cv: 0.4               # assumption: CV of on-trip duration within an OD-hour cell
+seeds: [1, 2, 3, 4, 5]
+ward_sample_points: 200    # address points per ward for the straight-line matrix
+
+sim:
+  batch_seconds: 30
+  max_wait_min: 15
+  max_pickup_min: 15
+  board_min: 1
+  seats: 4                 # Waymo maximum riders (ref R11); no pooling in MVP
+  dispatch: greedy         # greedy | hungarian
+  target_mean_wait_min: auto   # median of today's waittime_nonwav_avg on the chosen day
+  target_served: 0.98
+  rebalance_every_min: 5
+  rebalance_horizon_min: 30
+  idle_to_depot_min: 20
+  start_hour: 3            # warm-up starts 03:00
+  report_from_hour: 4      # metrics 04:00 -> 04:00 next day
+
+policies: [P1_park, P2_rebalance, P3_depot]
+charging: [C0_none, C1_city_public, C2_depots]
+battery:
+  usable_km: 350           # assumption
+  kwh_per_km: 0.19         # assumption
+  charge_kw: 100           # assumption
+  soc_min: 0.2             # assumption
+  soc_target: 0.8          # assumption
+  soc_init: [0.25, 0.8]     # assumption: ~steady state between soc_min and soc_target at 03:00
+n_depots: 10               # assumption; sensitivity 5-25
+minfleet:
+  delta_max_min: 15
+  k_candidates: 50
+induced_demand: [1.0, 1.1, 1.25, 1.5]
+fleet_grid: [3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 12000, 14000, 17000, 20000]
+
+benchmarks:
+  paper_empty_share_2025: 0.33        # Young, Allen & Wang 2026 (R7)
+  paper_empty_km_per_day_2025: 1.08e6
+  waymo_ca_empty_share: [0.43, 0.45]  # Abdelhalim 2026 (R8)
+  city_l2_ports: 382
+  city_l3_ports: 23
+  city_sites: 82
